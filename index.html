@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <link rel="manifest" href="manifest.json">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Оперативний Контур</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkCard: '#1e1e1e',
+                        bgMain: '#121212'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen p-3 flex justify-center selection:bg-zinc-800">
+
+    <div class="w-full max-w-md flex flex-col gap-3.5">
+
+        <!-- ЕКРАН АВТОРИЗАЦІЇ / РЕЄСТРАЦІЇ ПЕРШОГО АДМІНА -->
+        <div id="authScreen" class="bg-darkCard rounded-xl p-5 border border-zinc-800 shadow-2xl space-y-4 my-auto">
+            <div class="space-y-1">
+                <h2 id="authTitle" class="text-xs font-bold uppercase tracking-widest text-zinc-400">Вхід у тактичний контур</h2>
+                <p id="authSub" class="text-[10px] text-zinc-600 font-mono">Авторизація локального терміналу</p>
+            </div>
+            
+            <div id="regNameGroup" class="space-y-1.5">
+                <label class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Позивний / Логін</label>
+                <input type="text" id="authNameInput" placeholder="Наприклад: Hor" 
+                       class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm focus:outline-none focus:border-zinc-700 uppercase font-mono text-emerald-400">
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Код доступу (PIN)</label>
+                <input type="password" id="authPinInput" placeholder="••••" inputmode="numeric" pattern="[0-9]*"
+                       class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm focus:outline-none focus:border-zinc-700 text-center tracking-widest font-mono">
+            </div>
+
+            <button id="authBtn" onclick="handleAuth()" 
+                    class="w-full bg-zinc-200 hover:bg-white text-zinc-950 font-black py-3 rounded-lg transition duration-150 uppercase tracking-wider text-xs">
+                Увійти
+            </button>
+        </div>
+
+        <!-- ОСНОВНИЙ РОБОЧИЙ ЕКРАН -->
+        <div id="appScreen" class="hidden space-y-3.5">
+            
+            <!-- ПРОФІЛЬ КОРИСТУВАЧА -->
+            <div class="flex items-center justify-between bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/80">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono text-zinc-500 uppercase">👤 Термінал:</span>
+                    <span id="userBadgeName" class="text-xs font-mono font-black text-emerald-400 uppercase">---</span>
+                </div>
+                <span id="userBadgeRole" class="text-[9px] font-mono px-2 py-0.5 rounded border border-zinc-700 font-bold bg-zinc-950 uppercase tracking-wide">---</span>
+            </div>
+
+            <!-- ВІДЖЕТ КАЛЕНДАРЯ -->
+            <div class="bg-darkCard rounded-xl p-3.5 border border-zinc-800 shadow-xl space-y-3">
+                <div class="flex items-center justify-between border-b border-zinc-900 pb-2">
+                    <h3 class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                        📅 Operational Calendar
+                    </h3>
+                    <span id="calendarMonthTitle" class="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">---</span>
+                </div>
+                <!-- Дні тижня -->
+                <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-mono font-bold text-zinc-600 uppercase">
+                    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div>
+                </div>
+                <!-- Контейнер для днів місяця -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+                <div class="text-[9px] font-mono text-zinc-600 text-center uppercase tracking-wide pt-1">
+                    * Натисніть дату на календарній сітці для фільтрації задач
+                </div>
+            </div>
+
+            <!-- КЕРУВАННЯ ГРУПОЮ ТА ПРАВАМИ -->
+            <details id="groupManagementSection" class="bg-darkCard rounded-xl border border-zinc-800 shadow-xl group hidden">
+                <summary class="list-none p-3.5 font-bold text-[10px] text-amber-500 uppercase tracking-widest cursor-pointer flex justify-between items-center select-none bg-zinc-900/40 rounded-t-xl">
+                    <span>👥 Керування групою та доступом</span>
+                    <span class="text-xs transition-transform group-open:rotate-180 text-zinc-600">▼</span>
+                </summary>
+                <div class="p-4 border-t border-zinc-900 space-y-3">
+                    <!-- Форма додавання нового бійця -->
+                    <div class="grid grid-cols-1 gap-2 bg-zinc-950 p-3 rounded-lg border border-zinc-900">
+                        <div class="text-[9px] font-mono font-bold text-zinc-500 uppercase mb-1">Додати нового учасника:</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="newUserName" placeholder="ПОЗИВНИЙ" class="bg-zinc-900 border border-zinc-800 p-2 rounded text-xs font-mono uppercase text-zinc-200 focus:outline-none">
+                            <input type="password" id="newUserPin" placeholder="ПІН (4 ЦИФРИ)" inputmode="numeric" class="bg-zinc-900 border border-zinc-800 p-2 rounded text-xs text-center font-mono text-zinc-200 focus:outline-none">
+                        </div>
+                        <div class="flex items-center justify-between gap-2 mt-1">
+                            <label class="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 cursor-pointer">
+                                <input type="checkbox" id="newUserIsAdmin" class="accent-amber-500 rounded">
+                                Дати права Адміністратора
+                            </label>
+                            <button onclick="addNewUser()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold px-3 py-1.5 rounded text-[10px] uppercase font-mono tracking-wider transition">
+                                + Додати
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Список учасників підрозділу -->
+                    <div class="space-y-1.5">
+                        <div class="text-[9px] font-mono font-bold text-zinc-600 uppercase">Поточний склад підрозділу:</div>
+                        <div id="groupUsersList" class="space-y-1 max-h-32 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- ФОРМА СТВОРЕННЯ ЗАХОДІВ -->
+            <details id="formDetails" class="bg-darkCard rounded-xl shadow-xl border border-zinc-800 group">
+                <summary class="list-none p-3.5 font-bold text-[10px] text-zinc-400 uppercase tracking-widest cursor-pointer flex justify-between items-center select-none bg-zinc-900/40 rounded-t-xl">
+                    <span class="flex items-center gap-2 text-zinc-300">⚡ Нове бойове розпорядження / Задача</span>
+                    <span class="text-xs transition-transform group-open:rotate-180 text-zinc-600">▼</span>
+                </summary>
+                <div class="p-4 border-t border-zinc-900 space-y-3.5">
+                    <!-- РЕЖИМ ВИДИМОСТІ -->
+                    <div>
+                        <label class="text-[9px] font-bold text-zinc-500 block mb-1.5 uppercase tracking-wider">Рівень доступу операції:</label>
+                        <div class="grid grid-cols-2 gap-2 bg-zinc-950 p-1 rounded-lg border border-zinc-900 text-xs font-mono">
+                            <label class="flex items-center justify-center gap-1.5 p-1.5 rounded cursor-pointer select-none">
+                                <input type="radio" name="visibility" value="private" checked class="accent-zinc-400">
+                                <span class="text-zinc-400 font-bold text-[11px]">🔒 Особисте</span>
+                            </label>
+                            <label id="groupRadioLabel" class="flex items-center justify-center gap-1.5 p-1.5 rounded cursor-pointer select-none transition-opacity">
+                                <input type="radio" name="visibility" value="group" class="accent-amber-500">
+                                <span class="text-amber-500 font-bold text-[11px]">👥 Групове</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <input type="text" id="title" placeholder="Назва заходу / Стрільби / Такмед" 
+                           class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-200 placeholder-zinc-700 focus:outline-none text-xs font-medium">
+                    
+                    <input type="text" id="org" placeholder="Підрозділ / Попередній курс" 
+                           class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-200 placeholder-zinc-700 focus:outline-none text-xs font-medium">
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[9px] font-bold text-zinc-600 block mb-1 uppercase tracking-wider">Дата:</label>
+                            <input type="date" id="date" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-300 focus:outline-none text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-zinc-600 block mb-1 uppercase tracking-wider">Час Збору (СГ):</label>
+                            <input type="time" id="time" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-300 focus:outline-none text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[9px] font-bold text-zinc-500 block mb-1 uppercase tracking-wider">Необхідне майно (Через кому):</label>
+                        <textarea id="equipmentInput" placeholder="Турнікети, Ножиці, Маркер, Бандажі" rows="2"
+                                  class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-300 placeholder-zinc-700 focus:outline-none text-xs font-mono"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="text-[9px] font-bold text-zinc-600 block mb-1.5 uppercase tracking-wider">Колір-ідентифікатор:</label>
+                        <div class="flex justify-between bg-zinc-950 p-2 rounded-lg border border-zinc-900">
+                            <button type="button" onclick="selectColor('bg-red-600', this)" class="color-btn w-6 h-6 rounded-full bg-red-600 border-2 border-white scale-110" data-color="bg-red-600"></button>
+                            <button type="button" onclick="selectColor('bg-amber-500', this)" class="color-btn w-6 h-6 rounded-full bg-amber-500 border-2 border-transparent" data-color="bg-amber-500"></button>
+                            <button type="button" onclick="selectColor('bg-purple-600', this)" class="color-btn w-6 h-6 rounded-full bg-purple-600 border-2 border-transparent" data-color="bg-purple-600"></button>
+                            <button type="button" onclick="selectColor('bg-emerald-600', this)" class="color-btn w-6 h-6 rounded-full bg-emerald-600 border-2 border-transparent" data-color="bg-emerald-600"></button>
+                            <button type="button" onclick="selectColor('bg-blue-600', this)" class="color-btn w-6 h-6 rounded-full bg-blue-600 border-2 border-transparent" data-color="bg-blue-600"></button>
+                            <button type="button" onclick="selectColor('bg-zinc-500', this)" class="color-btn w-6 h-6 rounded-full bg-zinc-500 border-2 border-transparent" data-color="bg-zinc-500"></button>
+                        </div>
+                    </div>
+
+                    <button onclick="handleSubmit()" class="w-full bg-zinc-200 hover:bg-white text-zinc-950 font-black py-2.5 rounded-lg transition duration-150 uppercase tracking-wider text-xs font-mono">
+                        Зафіксувати в мережі
+                    </button>
+                </div>
+            </details>
+            
+                        <!-- ОПЕРАТИВНА СІТКА НА ЖИВО -->
+            <div class="bg-darkCard rounded-xl p-3.5 border border-zinc-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                        📋 Оперативна сітка задач
+                    </h3>
+                    <span id="gridTitleDate" class="text-[10px] font-mono text-emerald-400 font-bold">---</span>
+                </div>
+                <ul id="eventList" class="space-y-2.5"></ul>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ОСНОВНА СИНХРОНІЗАЦІЙНА ЛОГІКА -->
+    <script>
+        let activeColor = 'bg-red-600';
+        let currentUser = null;
+        let selectedDate = ''; 
+        
+        // Локальні копії масивів з бази для миттєвого рендеру календаря
+        let globalTasksArray = [];
+        let globalUsersArray = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const now = new Date();
+            selectedDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+            
+            // Запуск перевірки бази почнеться автоматично після підключення модуля Firebase нижче
+        });
+
+        // Ініціалізація слухачів (Викликається з модуля Firebase)
+        function startFirebaseListeners() {
+            const { collection, onSnapshot, query, orderBy } = window.dbModules;
+            
+            // 1. СЛУХАЧ КОРИСТУВАЧІВ
+            onSnapshot(collection(window.db, "users"), (snapshot) => {
+                globalUsersArray = [];
+                snapshot.forEach(doc => {
+                    globalUsersArray.push({ id: doc.id, ...doc.data() });
+                });
+                
+                checkAuthInitialState();
+                if (currentUser) {
+                    renderGroupManagement();
+                }
+            });
+
+            // 2. СЛУХАЧ ЗАДАЧ
+            onSnapshot(collection(window.db, "tasks"), (snapshot) => {
+                globalTasksArray = [];
+                snapshot.forEach(doc => {
+                    globalTasksArray.push({ id: doc.id, ...doc.data() });
+                });
+                
+                if (currentUser) {
+                    renderCalendar();
+                    renderOperationalGrid();
+                }
+            });
+        }
+
+        function checkAuthInitialState() {
+            const authTitle = document.getElementById('authTitle');
+            const authSub = document.getElementById('authSub');
+            const authBtn = document.getElementById('authBtn');
+            const regNameGroup = document.getElementById('regNameGroup');
+
+            if (globalUsersArray.length === 0) {
+                authTitle.innerText = "Реєстрація Командира / Адміна";
+                authSub.innerText = "Перший профіль у хмарі отримає права супер-адміна";
+                authBtn.innerText = "Створити Головний Профіль";
+            } else {
+                authTitle.innerText = "Авторизація";
+                authSub.innerText = "Введіть ваші бойові дані";
+                authBtn.innerText = "Увійти в систему";
+            }
+            regNameGroup.classList.remove('hidden');
+        }
+
+        async function handleAuth() {
+            const nameInput = document.getElementById('authNameInput').value.trim().toLowerCase();
+            const pinInput = document.getElementById('authPinInput').value.trim();
+
+            if (!nameInput || !pinInput) {
+                alert("Помилка: Заповніть усі тактичні поля!");
+                return;
+            }
+
+            const { collection, addDoc } = window.dbModules;
+
+            if (globalUsersArray.length === 0) {
+                const firstAdmin = { username: nameInput, pin: pinInput, role: 'admin' };
+                try {
+                    await addDoc(collection(window.db, "users"), firstAdmin);
+                    loginSuccess(firstAdmin);
+                } catch (e) {
+                    alert("Помилка реєстрації в мережі: " + e.message);
+                }
+            } else {
+                const foundUser = globalUsersArray.find(u => u.username === nameInput && u.pin === pinInput);
+                if (foundUser) {
+                    loginSuccess(foundUser);
+                } else {
+                    alert("ДОСТУП СКАСОВАНО: Невірний пароль або позивний!");
+                }
+            }
+        }
+
+        function loginSuccess(user) {
+            currentUser = user;
+            
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+
+            document.getElementById('userBadgeName').innerText = currentUser.username;
+            const roleBadge = document.getElementById('userBadgeRole');
+            
+            const groupRadio = document.querySelector('input[name="visibility"][value="group"]');
+            const groupLabel = document.getElementById('groupRadioLabel');
+            const privateRadio = document.querySelector('input[name="visibility"][value="private"]');
+
+            if (currentUser.role === 'admin') {
+                roleBadge.innerText = '⚡ Адмін / Командир';
+                roleBadge.className = "text-[9px] font-mono px-2 py-0.5 rounded border border-amber-600 text-amber-500 font-bold bg-zinc-950 uppercase tracking-wide";
+                if (groupRadio) groupRadio.disabled = false;
+                if (groupLabel) groupLabel.classList.remove('opacity-30', 'cursor-not-allowed');
+            } else {
+                roleBadge.innerText = '👤 Боєць / Курсант';
+                roleBadge.className = "text-[9px] font-mono px-2 py-0.5 rounded border border-zinc-700 text-zinc-400 font-bold bg-zinc-950 uppercase tracking-wide";
+                if (groupRadio) groupRadio.disabled = true;
+                if (privateRadio) privateRadio.checked = true;
+                if (groupLabel) groupLabel.classList.add('opacity-30', 'cursor-not-allowed');
+            }
+
+            renderCalendar();
+            renderGroupManagement();
+            renderOperationalGrid();
+        }
+
+        async function addNewUser() {
+            if (currentUser.role !== 'admin') return;
+
+            const name = document.getElementById('newUserName').value.trim().toLowerCase();
+            const pin = document.getElementById('newUserPin').value.trim();
+            const isAdmin = document.getElementById('newUserIsAdmin').checked;
+
+            if (!name || pin.length < 4) {
+                alert("Помилка: Введіть правильний позивний і PIN!");
+                return;
+            }
+            
+            if (globalUsersArray.some(u => u.username === name)) {
+                alert("Цей позивний вже зарезервовано!");
+                return;
+            }
+
+            const { collection, addDoc } = window.dbModules;
+
+            try {
+                await addDoc(collection(window.db, "users"), { 
+                    username: name, 
+                    pin: pin, 
+                    role: isAdmin ? 'admin' : 'user' 
+                });
+                
+                document.getElementById('newUserName').value = '';
+                document.getElementById('newUserPin').value = '';
+                document.getElementById('newUserIsAdmin').checked = false;
+            } catch (e) {
+                alert("Помилка додавання: " + e.message);
+            }
+        }
+
+        function renderGroupManagement() {
+            const section = document.getElementById('groupManagementSection');
+            if (currentUser.role !== 'admin') {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            const container = document.getElementById('groupUsersList');
+            container.innerHTML = '';
+
+            globalUsersArray.forEach(u => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-zinc-950/80 p-2 rounded-lg border border-zinc-900 text-[11px] font-mono";
+                
+                const isSelf = u.username === currentUser.username;
+
+                div.innerHTML = `
+                    <div>
+                        <span class="text-zinc-200 font-bold uppercase">${u.username}</span>
+                        <span class="${u.role === 'admin' ? 'text-amber-500' : 'text-zinc-500'} text-[9px] font-black ml-1">[${u.role.toUpperCase()}]</span>
+                        <span class="text-zinc-600 text-[9px] ml-2">PIN: ${u.pin}</span>
+                    </div>
+                    ${isSelf ? '<span class="text-[9px] text-zinc-600 px-2">(Ви)</span>' : `
+                        <div class="flex gap-2">
+                            <button onclick="toggleRole('${u.id}', '${u.role}')" class="text-zinc-500 hover:text-amber-400 transition text-[9px] font-bold">[РОЛЬ]</button>
+                            <button onclick="deleteUser('${u.id}', '${u.username}')" class="text-zinc-600 hover:text-red-500 transition text-[9px] font-bold">[ВИДАТИ]</button>
+                        </div>
+                    `}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function toggleRole(id, currentRole) {
+            const { doc, updateDoc } = window.dbModules;
+            const newRole = currentRole === 'admin' ? 'user' : 'admin';
+            try {
+                await updateDoc(doc(window.db, "users", id), { role: newRole });
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteUser(id, username) {
+            if (!confirm(`Видалити бійця ${username.toUpperCase()}?`)) return;
+            const { doc, deleteDoc } = window.dbModules;
+            try {
+                await deleteDoc(doc(window.db, "users", id));
+            } catch (e) { console.error(e); }
+        }
+
+        function selectCalendarDate(dateStr) {
+            selectedDate = dateStr;
+            renderCalendar();          
+            renderOperationalGrid();  
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const title = document.getElementById('calendarMonthTitle');
+            if (!grid) return;
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+
+            const monthNames = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Лютий", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+            title.innerText = `${monthNames[month]} ${year}`;
+
+            let firstDayIdx = new Date(year, month, 1).getDay();
+            let startShift = firstDayIdx === 0 ? 6 : firstDayIdx - 1; 
+            let daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            grid.innerHTML = '';
+
+            for (let i = 0; i < startShift; i++) {
+                grid.appendChild(document.createElement('div'));
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayBox = document.createElement('div');
+                const dayStr = String(day).padStart(2, '0');
+                const monthStr = String(month + 1).padStart(2, '0');
+                const fullDateKey = `${year}-${monthStr}-${dayStr}`;
+
+                dayBox.innerText = day;
+                dayBox.setAttribute('onclick', `selectCalendarDate('${fullDateKey}')`);
+
+                if (fullDateKey === selectedDate) {
+                    dayBox.className = "text-center py-1.5 text-[11px] font-mono rounded-md relative cursor-pointer font-black border bg-emerald-900/40 text-emerald-300 border-emerald-600/80 shadow-md shadow-emerald-950/50";
+                } else {
+                    const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+                    if (fullDateKey === todayStr) {
+                        dayBox.className = "text-center py-1.5 text-[11px] font-mono rounded-md relative cursor-pointer bg-zinc-800 text-white font-bold border border-zinc-700";
+                    } else {
+                        dayBox.className = "text-center py-1.5 text-[11px] font-mono rounded-md relative cursor-pointer text-zinc-400 bg-zinc-900/30 hover:bg-zinc-900 border border-transparent";
+                    }
+                }
+
+                const allowedDayTasks = globalTasksArray.filter(t => 
+                    t.date === fullDateKey && 
+                    (t.visibility === 'group' || (t.visibility === 'private' && t.instructor === currentUser.username))
+                );
+
+                if (allowedDayTasks.length > 0) {
+                    const dot = document.createElement('span');
+                    dot.className = `absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${allowedDayTasks[0].color || 'bg-zinc-400'}`;
+                    dayBox.appendChild(dot);
+                }
+
+                grid.appendChild(dayBox);
+            }
+        }
+
+        function selectColor(colorClass, btn) {
+            activeColor = colorClass;
+            document.querySelectorAll('.color-btn').forEach(b => {
+                b.classList.remove('border-white', 'scale-110');
+                b.classList.add('border-transparent');
+            });
+            btn.classList.remove('border-transparent');
+            btn.classList.add('border-white', 'scale-110');
+        }
+
+        async function handleSubmit() {
+            const title = document.getElementById('title').value.trim();
+            const org = document.getElementById('org').value.trim();
+            const date = document.getElementById('date').value;
+            const time = document.getElementById('time').value;
+            const eqRaw = document.getElementById('equipmentInput').value.trim();
+            const visibility = document.querySelector('input[name="visibility"]:checked').value;
+
+            if (!title || !date || !time) {
+                alert("Помилка: Назва, Дата та Час обов'язкові!");
+                return;
+            }
+
+            const equipmentArray = eqRaw ? eqRaw.split(',').map(item => ({
+                name: item.trim(),
+                checked: false
+            })).filter(item => item.name.length > 0) : [];
+
+            const { collection, addDoc } = window.dbModules;
+            
+            try {
+                await addDoc(collection(window.db, "tasks"), {
+                    title,
+                    org,
+                    date,
+                    time,
+                    equipment: equipmentArray,
+                    visibility,
+                    color: activeColor,
+                    instructor: currentUser.username,
+                    createdAt: Date.now()
+                });
+
+                document.getElementById('title').value = '';
+                document.getElementById('org').value = '';
+                document.getElementById('date').value = '';
+                document.getElementById('time').value = '';
+                document.getElementById('equipmentInput').value = '';
+                document.getElementById('formDetails').removeAttribute('open');
+
+                selectedDate = date;
+            } catch (e) {
+                alert("Помилка збереження задачі: " + e.message);
+            }
+        }
+        
+                async function toggleEqItem(taskId, itemIdx) {
+            const { doc, updateDoc } = window.dbModules;
+            const task = globalTasksArray.find(t => t.id === taskId);
+            
+            if (task && task.equipment && task.equipment[itemIdx]) {
+                const updatedEquipment = [...task.equipment];
+                updatedEquipment[itemIdx].checked = !updatedEquipment[itemIdx].checked;
+                
+                try {
+                    await updateDoc(doc(window.db, "tasks", taskId), {
+                        equipment: updatedEquipment
+                    });
+                } catch (e) { console.error(e); }
+            }
+        }
+
+        function renderOperationalGrid() {
+            const container = document.getElementById('eventList');
+            const dateBadge = document.getElementById('gridTitleDate');
+            if (!container) return;
+
+            const dateParts = selectedDate.split('-');
+            const formattedSelectedDate = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}` : selectedDate;
+            dateBadge.innerText = `[ На день: ${formattedSelectedDate} ]`;
+
+            container.innerHTML = '';
+
+            let permittedTasks = globalTasksArray.filter(t => 
+                t.visibility === 'group' || (t.visibility === 'private' && t.instructor === currentUser.username)
+            );
+
+            let dailyTasks = permittedTasks.filter(t => t.date === selectedDate);
+
+            if (dailyTasks.length === 0) {
+                container.innerHTML = `
+                    <li class="text-zinc-600 text-[10px] font-mono p-4 text-center bg-zinc-950 rounded-xl border border-zinc-900 border-dashed uppercase tracking-wider">
+                        На цю дату оперативних задач не заплановано.
+                    </li>`;
+                return;
+            }
+
+            dailyTasks.sort((a, b) => a.time.localeCompare(b.time));
+
+            dailyTasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = "flex flex-col gap-2.5 bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/60 relative overflow-hidden pl-4.5 shadow-sm";
+                
+                const eqList = Array.isArray(task.equipment) ? task.equipment : [];
+                const missingCount = eqList.filter(e => !e.checked).length;
+
+                let eqHtml = '';
+                if (eqList.length > 0) {
+                    eqHtml = `
+                        <div class="space-y-1 bg-zinc-950/80 p-2 rounded-lg border border-zinc-900/80">
+                            <div class="flex justify-between items-center text-[9px] font-mono font-bold uppercase tracking-wider pb-1 border-b border-zinc-900">
+                                <span class="text-zinc-500">🎒 Комплектація майна:</span>
+                                ${missingCount === 0 
+                                    ? '<span class="text-emerald-400 font-black">● ГОТОВО [100%]</span>' 
+                                    : `<span class="text-amber-500 font-black">⚠️ БРАКУЄ: ${missingCount} ШТ.</span>`}
+                            </div>
+                            <div class="grid grid-cols-1 gap-1 pt-1">
+                                ${eqList.map((item, idx) => `
+                                    <label class="flex items-center gap-2 text-[10px] font-mono cursor-pointer select-none text-zinc-300 hover:text-white">
+                                        <input type="checkbox" ${item.checked ? 'checked' : ''} 
+                                               onclick="toggleEqItem('${task.id}', ${idx})" 
+                                               class="w-3.5 h-3.5 accent-emerald-500 rounded bg-zinc-900 border-zinc-800">
+                                        <span class="${item.checked ? 'line-through text-zinc-600 font-medium' : 'font-bold'}">${item.name}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                li.innerHTML = `
+                    <div class="absolute left-0 top-0 bottom-0 w-1 ${task.color || 'bg-zinc-500'}"></div>
+                    
+                    <div class="flex justify-between items-start w-full">
+                        <div class="space-y-1">
+                            <div class="text-xs font-black text-zinc-200 tracking-wide uppercase">${task.title}</div>
+                            <div class="text-[9px] font-mono text-zinc-400 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                <span class="text-zinc-300 font-bold">⏱️ Час: ${task.time}</span>
+                                <span class="text-emerald-500 font-black uppercase">[${task.org ? task.org : 'Окремі дії'}]</span>
+                                <span class="text-zinc-600 font-bold">${task.visibility === 'private' ? '🔒 Особисте' : '👥 Група'}</span>
+                                <span class="text-zinc-600 text-[8px]">👤 Автор: ${task.instructor}</span>
+                            </div>
+                        </div>
+                        
+                        <button onclick="deleteTask('${task.id}')" class="text-zinc-600 hover:text-red-500 text-[9px] font-mono font-bold p-1 transition shrink-0">
+                            [ВИДАТИ]
+                        </button>
+                    </div>
+
+                    ${eqHtml}
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        async function deleteTask(id) {
+            if (!confirm("Видалити цю задачу з мережі?")) return;
+            const { doc, deleteDoc } = window.dbModules;
+            try {
+                await deleteDoc(doc(window.db, "tasks", id));
+            } catch (e) { alert("Помилка видалення: " + e.message); }
+        }
+    </script>
+
+    <!-- ПІДКЛЮЧЕННЯ ТА ІНІЦІАЛІЗАЦІЯ FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { 
+            initializeFirestore, 
+            persistentLocalCache, 
+            collection, 
+            addDoc, 
+            doc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot, 
+            query, 
+            orderBy 
+        } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtE4Abn9TP_5AOU63CXk3xPLHDnDN41Hk",
+            authDomain: "chyslobog-b27ec.firebaseapp.com",
+            projectId: "chyslobog-b27ec",
+            storageBucket: "chyslobog-b27ec.firebasestorage.app",
+            messagingSenderId: "908460451865",
+            appId: "1:908460451865:web:3f8bc902660aacde04a288"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = initializeFirestore(app, {
+            localCache: persistentLocalCache()
+        });
+
+        window.db = db;
+        window.dbModules = { collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, query, orderBy };
+
+        console.log("Числобог: Мережевий та автономний модулі активні.");
+        
+        // Запускаємо хмарні слухачі після повної готовності модулів
+        startFirebaseListeners();
+    </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(reg => console.log('PWA активовано!'))
+        .catch(err => console.log('Помилка PWA:', err));
+    });
+  }
+</script>
+
+</body>
+</html>
